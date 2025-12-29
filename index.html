@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final Modern Welded - Engineering Masterclass</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .gradient-border {
+            position: relative;
+            border-radius: 1rem;
+            background: rgba(30, 41, 59, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .gradient-border::before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: 1rem;
+            padding: 1px;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6, #3b82f6);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .tab-active {
+            background: linear-gradient(to right, #2563eb, #7c3aed);
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.4);
+        }
+
+        .hint-box {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0, 1, 0, 1);
+            opacity: 0;
+        }
+
+        .hint-box.show {
+            max-height: 250px;
+            opacity: 1;
+            transition: max-height 0.4s cubic-bezier(1, 0, 1, 0), opacity 0.3s;
+        }
+
+        .option-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-align: left;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: #6366f1;
+            background: #312e81;
+            transform: translateX(4px);
+        }
+
+        .correct { background: #064e3b !important; border-color: #10b981 !important; color: #34d399 !important; }
+        .wrong { background: #7f1d1d !important; border-color: #ef4444 !important; color: #f87171 !important; }
+
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/90 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/20 flex-shrink-0">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h1 class="text-sm sm:text-xl md:text-2xl font-black tracking-tighter truncate max-w-[120px] sm:max-w-none">Final <span class="text-indigo-500">Modern Welded</span></h1>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-4 md:gap-6">
+                <div class="flex items-center gap-1 sm:gap-2 bg-indigo-500/10 px-2 sm:px-4 py-1 sm:py-1.5 rounded-full border border-indigo-500/20">
+                    <span id="score-display" class="text-[10px] sm:text-sm font-bold text-indigo-400">Score: 0 / 123</span>
+                </div>
+                <button onclick="window.location.reload()" class="text-[10px] sm:text-xs font-bold text-slate-400 hover:text-white uppercase tracking-widest px-2 sm:px-3 py-1 sm:py-1.5 border border-slate-800 rounded-lg transition-all flex-shrink-0">Reset</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
+        <!-- Dashboard Header -->
+        <div class="mb-8 sm:mb-12 text-center">
+            <h2 class="text-2xl sm:text-3xl md:text-5xl font-black mb-4 bg-gradient-to-br from-white via-slate-300 to-indigo-400 bg-clip-text text-transparent">Capsule Content Assessment</h2>
+        </div>
+
+        <!-- Section Tabs -->
+        <div class="flex flex-col sm:flex-row gap-2 mb-8 bg-slate-900/60 p-1.5 sm:p-2 rounded-2xl border border-slate-800 shadow-2xl">
+            <button onclick="switchCategory('mcq', this)" class="category-btn tab-active flex-1 py-2.5 sm:py-3 px-4 rounded-xl font-bold transition-all text-xs sm:text-sm">Multiple Choice (61 MCQs)</button>
+            <button onclick="switchCategory('tf', this)" class="category-btn text-slate-400 hover:text-white flex-1 py-2.5 sm:py-3 px-4 rounded-xl font-bold transition-all text-xs sm:text-sm">True or False (62 Questions)</button>
+        </div>
+
+        <!-- Quiz Area -->
+        <div id="mcq-section" class="category-content fade-in space-y-6 sm:space-y-8">
+            <!-- Questions Injected by JS -->
+        </div>
+
+        <div id="tf-section" class="category-content hidden fade-in space-y-4">
+            <!-- T/F Injected by JS -->
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-24 py-12 border-t border-slate-900 text-center">
+            <p class="text-slate-600 text-[10px] font-bold uppercase tracking-[0.4em] mb-2">Technical Knowledge Base</p>
+            <p class="text-slate-400 text-xs sm:text-sm font-semibold italic">Created by Belal Mohamed</p>
+        </footer>
+    </main>
+
+    <script>
+        let score = 0;
+        let answeredQuestions = new Set();
+
+        const quizData = {
+            mcq: [
+                { q: "1-SWR is:", options: ["A. A rail that does not expand", "B. A rail that expands and contracts", "C. A short rail without welding", "D. A rail used only in stations"], a: 1, hint: "Short Welded Rail moves along its entire length due to its relatively small size." },
+                { q: "2- Typical SWR length in Broad Gauge is:", options: ["A. 13 m", "B. 26 m", "C. 3 × 13 m", "D. 10 m"], a: 2, hint: "Standard BG practice involves welding 3 rails of 13m each." },
+                { q: "3- SWR must not be laid on curves sharper than:", options: ["A. 200 m radius", "B. 440 m on PSC sleepers", "C. 1000 m radius", "D. 50 m radius"], a: 1, hint: "PSC sleepers provide enough resistance up to a specific curvature limit." },
+                { q: "4- Installation temperature (ti) is:", options: ["A. Highest yearly temperature", "B. Lowest yearly temperature", "C. Average rail temperature during fastening", "D. Air temperature"], a: 2, hint: "It is the specific rail temperature at the time of track fastening." },
+                { q: "5. Best type for vibration absorption:", options: ["A. Concrete", "B. Steel", "C. Wooden", "D. Prestressed concrete"], a: 2, hint: "Wood has natural internal damping properties." },
+                { q: "6. Steel sleepers should NOT be used in:", options: ["A. High-speed tracks", "B. Track circuiting", "C. Curves", "D. Rural lines"], a: 1, hint: "Steel is a conductor and would short-circuit signal currents." },
+                { q: "7. Life span of cast iron sleepers is about:", options: ["A. 10 years", "B. 20 years", "C. 40 years", "D. 60 years"], a: 3, hint: "They are durable but fragile over long periods." },
+                { q: "8. Concrete sleepers weigh compared to wooden sleepers:", options: ["A. Half", "B. Same", "C. 2.5–3 times more", "D. Unknown"], a: 2, hint: "Concrete density makes them significantly heavier (approx. 280kg)." },
+                { q: "9. If density is M + 7 and rail length is 13 m, sleepers used are:", options: ["A. 7", "B. 13", "C. 20", "D. 19"], a: 2, hint: "Sum of length M and the density factor x." },
+                { q: "10. Minimum ballast cushion under sleepers is:", options: ["A. 100 mm", "B. 150 mm", "C. 200 mm", "D. 300 mm"], a: 2, hint: "Standard requirement for Broad Gauge cushion." },
+                { q: "11.Which of the following is a component of the railway track?", options: ["A) Rails", "B) Sleepers", "C) Ballast", "D) All of the above"], a: 3, hint: "The track is a system of multiple integrated components." },
+                { q: "12. Which element acts as a beam and helps distribute loads over the sleepers?", options: ["A) Rails", "B) Formation", "C) Ballast", "D) Sleeper pads"], a: 0, hint: "The rail transmits load longitudinally." },
+                { q: "13. Which of the following is NOT a function of the rail?", options: ["A) Distributing loads", "B) Guiding the wheels laterally", "C) Absorbing vibrations", "D) Transmitting traction and braking forces"], a: 2, hint: "Vibration absorption is primarily a sleeper/ballast function." },
+                { q: "14. What is the main function of sleepers?", options: ["A) Elevate the wheels", "B) Transfer loads to the ballast", "C) Cool the rails", "D) Control train speed"], a: 1, hint: "They serve as a bridge between the rails and the track bed." },
+                { q: "15. Which of the following is a requirement of an ideal sleeper?", options: ["A) Easy installation and removal", "B) Should not allow gauge adjustment", "C) Must be extremely lightweight", "D) Requires no maintenance"], a: 0, hint: "Maintenance and replacement ease is a primary engineering goal." },
+                { q: "16. End binding of sleepers is done using:", options: ["A) Nails", "B) Glue", "C) Wire or hoop iron clips", "D) Precast concrete"], a: 2, hint: "Mechanical binding prevents wood splitting." },
+                { q: "17.What does 'M' represent in the sleeper density formula M + x?", options: ["a) Length of rail in metres", "b) Axle load", "c) Length of sleepers", "d) Type of route"], a: 0, hint: "Standard unit length for Broad Gauge rail." },
+                { q: "18.What is the function of railway sleepers?", options: ["A) To lead the rolling stock forward", "B) To act as track for the train", "C) To maintain the rails' correct position and transfer loads to the ballast", "D) To prevent water drainage"], a: 2, hint: "Position maintenance and load transmission are core duties." },
+                { q: "19.The number of sleepers per rail length is called as", options: ["A) sleeper spacing", "b) sleeper density", "c) sleeper gravity", "d) sleeper gradient"], a: 1, hint: "Term for the frequency of sleepers along a rail length." },
+                { q: "20. Which of the following statements about Continuous Welded Rails (CWR) is correct?", options: ["A) CWR expands and contracts along its entire length", "B) CWR remains unaffected by temperature changes", "C) CWR is a form of Long Welded Rail (LWR) that includes station yards", "D) CWR requires frequent maintenance to handle thermal expansion"], a: 2, hint: "CWR is the extension of LWR through yards." },
+                { q: "21. What is the Maximum length of Long Welded Rails (LWR) on a Meter Gauge (MG) track?", options: ["A) 500 meter", "B) 200 meters", "C) 1 kilometer", "D) 100 meters"], a: 2, hint: "Limit specified in MG technical codes." },
+                { q: "22. What is the breathing length (L) in thermal expansion of LWR?", options: ["A) Length of rail portion free to expand or contract", "B) Distance between two joints", "C) Length from rail head to foot", "D) None of the above"], a: 0, hint: "The specific end-section that experiences thermal movement." },
+                { q: "23. Railroad rails are fabricated with sufficient height, thick head, and foot because:", options: ["A) They need to support train loads and provide stability", "B) They allow the rails to expand and contract more easily", "C) They help drain water more effectively", "D) They make the track easier to maintain"], a: 0, hint: "The I-beam shape provides vertical and lateral stiffness." },
+                { q: "24. What is the lifespan of concrete sleepers?", options: ["A) 15 years", "B) 25 years", "C) 40 years", "D) 60 years"], a: 3, hint: "Concrete is the most durable common material." },
+                { q: "25.What is the primary function of the rails in a railway track?", options: ["A) To fix the sleepers in place", "B) To transmit the wheel load of trains to the sleepers", "C) To distribute rainwater away from the track", "D) To provide flexibility and elasticity"], a: 1, hint: "Rails are the first structural interface for wheel loads." },
+                { q: "26.Which of the following is NOT a function of the railway rails?", options: ["A) Withstanding heavy pressure from the wheels.", "B) Dispersing the loads to the sleepers", "C) Leading the rolling stock forward", "D) Absorbing all the train's weight without any load transfer"], a: 3, hint: "Rails transfer weight; they cannot absorb it completely." },
+                { q: "27.Wooden sleepers are treated with to increase durability.", options: ["A) Water", "B) Creosote", "C) Paint", "D) Oil"], a: 1, hint: "A preservative used to protect wood from rot and insects." },
+                { q: "28.What material are most railroad rails made from?", options: ["A) Aluminum", "B) Concrete", "C) Steel", "D) Wood"], a: 2, hint: "High-grade steel provides the necessary tensile strength." },
+                { q: "29.What is the main purpose of adzing sleepers?", options: ["a) To increase sleeper life", "b) To provide a slope for the rails", "c) To fix screws properly", "d) To improve drainage"], a: 1, hint: "It creates an inclined seat (1 in 20) for the rails." },
+                { q: "30.Which type of thermometer takes 25–30 minutes to record rail temperature?", options: ["a) Dial type", "b) Digital type", "c) Embedded type", "d) Continuous recording type"], a: 2, hint: "Embedded types need time to reach thermal equilibrium." },
+                { q: "31.What does \"destressing\" mean in the context of LWR/CWR?", options: ["a) Increasing stress in the rail", "b) Removing thermal stress at a specific temperature", "c) Shortening the rail", "d) Changing rail direction"], a: 1, hint: "Resetting the zero-stress point." },
+                { q: "32.Which machine is used to pull the rail ends during destressing?", options: ["a) Hydraulic hammer", "b) Welding machine", "c) Rail tensor", "d) Auger"], a: 2, hint: "Hydraulic device for stretching rails." },
+                { q: "33.What is the recommended gap between buffer rail ends?", options: ["a) 5 mm", "b) 7.5 mm", "c) 10 mm", "d) 15 mm"], a: 1, hint: "Standard technical gap for thermal movement." },
+                { q: "34.What is the first step when a fracture is detected in LWR?", options: ["a) Immediate welding", "b) Replacing the rail", "c) Stopping traffic and protecting the line", "d) Recording temperature"], a: 2, hint: "Safety first; line protection is mandatory." },
+                { q: "35.What is the purpose of a Ballast Cleaning Machine?", options: ["a) Planting grass", "b) Mechanically cleaning ballast", "c) Compacting ballast", "d) Lifting the track"], a: 1, hint: "Restores drainage by removing fines from stone." },
+                { q: "36.What is \"Mean Rail Temperature\"?", options: ["a) The highest recorded rail temperature", "b) The average of maximum and minimum rail temperatures", "c) Rail temperature at installation", "d) Ambient air temperature"], a: 1, hint: "Arithmetic mean of annual extreme temperatures." },
+                { q: "37.Which welding method is used after rail pulling during destressing?", options: ["a) Arc welding", "b) Thermit welding", "c) Pressure welding", "d) Gas welding"], a: 1, hint: "Aluminothermic welding is the site standard." },
+                { q: "38.What is the function of flange oilers?", options: ["a) Cleaning rails", "b) Lubricating wheel flanges to reduce rail wear", "c) Fixing sleepers", "d) Measuring temperature"], a: 1, hint: "Reduces friction and side wear on curves." },
+                { q: "39. Which of the following is NOT listed as a principal component of a typical track structure?", options: ["a) Ballast", "b) Fastenings", "c) Axle", "d) Formation"], a: 2, hint: "Axle is part of the rolling stock, not the fixed track." },
+                { q: "40. Which of the following is NOT listed as a function of the rail?", options: ["a) To act as a beam, distributing loads over the sleepers.", "b) To provide insulation for track circuited areas.", "c) To guide the wheels laterally.", "d) To distribute traction and braking forces."], a: 1, hint: "Rails must be insulated *from* each other, but they don't provide insulation." },
+                { q: "41. The effectiveness of force transfer from sleepers to the ballast depends on which factor?", options: ["a) Sleeper type, size, shape, weight, and spacing.", "b) The material of the rail (e.g., 60kg/m).", "c) The rail temperature at the time of installation.", "d) The type of locomotive using the track."], a: 0, hint: "Physical geometry of the sleeper determines pressure spread." },
+                { q: "42. End binding is applied to wooden sleepers to:", options: ["a) Protect the inner untreated portion from insects and fungi.", "b) Hold the rail at the correct gauge.", "c) Increase the sleeper's torsional resistance.", "d) Make them heavier to resist buckling."], a: 0, hint: "Binding keeps the core protected from rotting." },
+                { q: "43. Which type of sleeper has a stated life span of 60 years and is resistant to vermin attacks?", options: ["a) Wooden Sleeper", "b) Concrete Sleeper", "c) Cast Iron Sleeper", "d) Steel Sleeper"], a: 1, hint: "Modern PSC sleepers are highly resistant." },
+                { q: "44. According to the comparison table, which sleeper type has High Durability, Low Maintenance, and High Cost?", options: ["a) Wooden Sleeper", "b) Concrete Sleeper", "c) Steel Sleeper", "d) Both (b) and (c)"], a: 3, hint: "Concrete and metal are expensive but long-lasting." },
+                { q: "45. What is the sleeper density in the USA, according to the text?", options: ["a) 18", "b) M+7", "c) 23–25", "d) 20"], a: 2, hint: "Standard for heavy-haul US railroads." },
+                { q: "46. What is tm (Mean annual rail temperature)?", options: ["a) The temperature of the rail recorded by a thermometer at any given time.", "b) The average rail temperature during the installation of SWR.", "c) The average of the maximum and minimum rail temperature recorded during the year.", "d) The temperature of the air in the shade."], a: 2, hint: "Standard reference for destressing calculations." },
+                { q: "47. When SWR track butts against a track with wooden sleepers, the wooden sleeper track must be:", options: ["a) Replaced with concrete sleepers immediately.", "b) Anchored for at least six rail lengths to check creep.", "c) Loosened to allow for expansion.", "d) Laid on curves sharper than 500m."], a: 1, hint: "Anchoring prevents SWR creep from pushing the wooden track." },
+                { q: "48. The maximum rail temperature to commence an adjustment for CWR is:", options: ["a) 10°C", "b) 15°C", "c) 35°C", "d) 40°C"], a: 2, hint: "Handling loose rails above this heat risks buckling." },
+                { q: "49. The rail neutral temperature may be increased up to 40°C during installation only if:", options: ["a) It is on a curve with a 200m radius.", "b) It is on new track with 60kg/m rail and concrete sleepers, and NOT on curves < 260m.", "c) It is immediately adjacent to switches.", "d) The track is more than 10 years old."], a: 1, hint: "Heavier, straight track provides better restraint." },
+                { q: "50. What is the maximum adjustment length for a rail on a curve with a radius of <600m?", options: ["a) 63 m", "b) 125 m", "c) 220 m", "d) 250 m"], a: 1, hint: "Curvature limits the distance stress can be reliably relieved." },
+                { q: "51. Anchor points are created by installing anchors on:", options: ["a) 32 sleepers inside the area to be adjusted.", "b) 32 sleepers outside the area to be adjusted.", "c) Every sleeper between points A and C.", "d) Only the sleepers at the weld joint."], a: 1, hint: "Anchors 'outside' the zone hold the rail for stretching." },
+                { q: "52. To prevent the rail from rolling in on curves during adjustment, what action is recommended?", options: ["a) Reinstall one clip on the gauge side of the low rail every 25 sleepers.", "b) Remove all clips and insulators.", "c) Hammer the foot of the rail.", "d) Use a Dynamic Track Stabilizer."], a: 0, hint: "Safety measure for loose rails on curves." },
+                { q: "53. What is the primary function of the rails in a railway track?", options: ["A) To fix the sleepers in place", "B) To transmit the wheel load of trains to the sleepers", "C) To distribute rainwater away from the track", "D) To provide flexibility and elasticity"], a: 1, hint: "Basic structural duty." },
+                { q: "54. What is the function of railway sleepers?", options: ["A) To lead the rolling stock forward", "B) To act as track for the train", "C) To maintain the rails' correct position and transfer loads to the ballast", "D) To prevent water drainage"], a: 2, hint: "Core support function." },
+                { q: "55. What is the purpose of railway ballast?", options: ["A) To provide support to the rails", "B) To transfer the wheel load directly to the ground", "C) To distribute the load evenly on the roadbed and drain water", "D) To hold the rails tightly in place"], a: 2, hint: "Drainage and load spreading." },
+                { q: "56. Which of the following statements about Continuous Welded Rails (CWR) is correct?", options: ["A) CWR expands and contracts along its entire length", "B) CWR remains unaffected by temperature changes", "C) CWR is a form of Long Welded Rail (LWR) that includes station yards", "D) CWR requires frequent maintenance to handle thermal expansion"], a: 2, hint: "CWR is extended LWR." },
+                { q: "57. What material are most railroad rails made from?", options: ["A) Aluminum", "B) Concrete", "C) Steel", "D) Wood"], a: 2, hint: "Steel is the standard." },
+                { q: "58. Which of the following is NOT a function of the railway rails?", options: ["A) Withstanding heavy pressure from the wheels", "B) Dispersing the loads to the sleepers", "C) Leading the rolling stock forward", "D) Absorbing all the train’s weight without any load transfer"], a: 3, hint: "Transfer is required; rails cannot absorb all weight." },
+                { q: "59. What is the Maximum length of Long Welded Rails (LWR) on a Meter Gauge (MG) track?", options: ["A) 500 meters", "B) 200 meters", "C) 1 kilometer", "D) 100 meters"], a: 2, hint: "Limit specified for MG." },
+                { q: "60. Which of the following describes the function of railway ballast?", options: ["A) Fixing the rails in place", "B) Withstanding pressure from sleepers and maintaining track position", "C) Providing flexibility to the rails", "D) Leading the rolling stock forward"], a: 1, hint: "Resistance and position maintenance." },
+                { q: "61. Railroad rails are fabricated with sufficient height, thick head, and foot because:", options: ["A) They need to support train loads and provide stability", "B) They allow the rails to expand and contract more easily", "C) They help drain water more effectively", "D) They make the track easier to maintain"], a: 0, hint: "Height increases bending resistance." }
+            ],
+            tf: [
+                { q: "1. 1.SWR expands and contracts throughout its entire length.", a: true, hint: "Short rails move as a whole." },
+                { q: "2. Used rails must be used in SWR construction.", a: false, hint: "New rails are usually required for weld integrity." },
+                { q: "3. 3.SWR can be laid on any curve without restrictions.", a: true, hint: "Restriction exists for sharp curves." },
+                { q: "4. Rail temperature is the same as ambient air temperature.", a: false, hint: "Steel absorbs solar heat differently." },
+                { q: "5. 5.Light maintenance can be done without restrictions when rail temperature is below tm + 25°C.", a: true, hint: "Safe temperature threshold." },
+                { q: "6. SWR must touch insulated joints.", a: false, hint: "A gap is required for expansion and insulation." },
+                { q: "7. The typical SWR length in BG is 3 × 13 m.", a: true, hint: "Standard joining of three rails." },
+                { q: "8. The only function of sleepers is to maintain the gauge.", a: true, hint: "They also distribute loads." },
+                { q: "9. Wooden sleepers provide the highest track elasticity.", a: true, hint: "Natural fibers compress." },
+                { q: "10. Steel sleepers can be used for track circuiting.", a: false, hint: "They cause electrical shorting." },
+                { q: "11. Concrete sleepers are 2.5–3 times heavier than wooden sleepers.", a: true, hint: "Concrete density is much higher." },
+                { q: "12. Prestressed concrete sleepers have a longer life than normal concrete sleepers.", a: true, hint: "Prestressing increases structural life." },
+                { q: "13. Cast iron sleepers are suitable for coastal areas.", a: true, hint: "They are durable but fragile." },
+                { q: "14. If sleeper density is M + 7 and rail length is 13 m, then total sleepers = 20.", a: true, hint: "13 + 7 = 20." },
+                { q: "15. Minimum ballast cushion under the sleeper is 200 mm.", a: true, hint: "Standard for Broad Gauge." },
+                { q: "16. On curves, an extra 100 mm of shoulder ballast is required.", a: true, hint: "Supports outward lateral forces." },
+                { q: "17. The main purpose of the railway track is to transfer and distribute loads from trains to the formation.", a: true, hint: "Primary role of track system." },
+                { q: "18. Ballast is not considered a component of the railway track.", a: false, hint: "It's a core structural layer." },
+                { q: "19. Each layer of the railway track reduces the stress on the layer below (stress reduction principle.", a: true, hint: "Engineering principle for embankments." },
+                { q: "20. Rails do not distribute loads over the sleepers.", a: false, hint: "Rails act as beams." },
+                { q: "21. Rails guide the wheels laterally.", a: true, hint: "Interaction with wheel flanges." },
+                { q: "22. Sleepers have no effect on preventing track buckling.", a: false, hint: "They provide weight and lateral resistance." },
+                { q: "23. Sleepers help maintain the correct distance (gauge) between the rails.", a: true, hint: "Core gauge maintenance." },
+                { q: "24. End binding of sleepers is done to protect them from insects and fungi.", a: true, hint: "Binding keeps the wood core sealed." },
+                { q: "25. Adzing of sleepers is done to provide a slope of 1 in 20 to the rails.", a: true, hint: "Matches coned wheel geometry." },
+                { q: "26. The diameter of the auger used for sleepers with CSI should be exactly the same as the rail screw diameter.", a: false, hint: "Hole must be smaller for threading grip." },
+                { q: "27. ‘U’ category sleepers should be laid with the heart side upwards.", a: false, hint: "Heart-side down for moisture resistance." },
+                { q: "28. Rail temperature should be measured on the sunny side of the rail.", a: false, hint: "Average representatative measurement required." },
+                { q: "29. Destressing is done to remove thermal stresses in LWR/CWR at a specified rail temperature.", a: true, hint: "Stress relief at target temp." },
+                { q: "30. Buffer rails can be used instead of switch expansion joints (SEJ) at the ends of LWR.", a: true, hint: "Standard technical alternative." },
+                { q: "31. In case of a rail fracture in LWR, traffic should be stopped immediately and the line protected.", a: true, hint: "Emergency safety protocol." },
+                { q: "32. Ballast cleaning is only done manually, not with machines.", a: false, hint: "Mechanized BCMs are used." },
+                { q: "33. Destressing temperature (td) must fall within a specified range of rail temperatures.", a: true, hint: "Calculated range near tm." },
+                { q: "34. The minimum number of sleepers in LWR is calculated based on sleeper resistance and thermal expansion force.", a: true, hint: "Force balance calculation." },
+                { q: "35. Is it true that the primary purpose of railway track is to concentrate train loads onto the formation?", a: false, hint: "Primary purpose is load distribution." },
+                { q: "36. Does the principle of load transfer work on stress reduction?", a: true, hint: "Pressure decreases through layers." },
+                { q: "37. Are resilient fasteners less effective in resisting rail creep than other types?", a: false, hint: "Highly effective due to toe load." },
+                { q: "38. Is one of the main functions of sleepers to absorb the vibrations set up by moving loads?", a: true, hint: "Dampening function." },
+                { q: "39. Are Cast Iron Pot sleepers ideal for curves sharper than 4 degrees?", a: false, hint: "Pot sleepers lack lateral grip." },
+                { q: "40. Is a major advantage of Cast Iron sleepers their high scrap value?", a: true, hint: "Metal value is recyclable." },
+                { q: "41. Do Concrete sleepers weigh approximately 2.5 to 3 times as much as wooden sleepers?", a: true, hint: "Weight approx 280kg vs 80kg." },
+                { q: "42. Is a disadvantage of prestressed concrete sleepers that they require a large number of fittings?", a: false, hint: "They use minimal, efficient fittings." },
+                { q: "43. If a rail is 13m long and the sleeper density is Tm + 25°C does this mean there are 20 sleepers per rail length?", a: true, hint: "Density M+7 (13+7=20)." },
+                { q: "44. Can major track lifting and deep screening be carried out without restriction when the rail temperature is tₘ +25°C.?", a: false, hint: "Buckling risk prevents unrestricted lifting." },
+                { q: "45. Is 'Rail temperature' the same as 'ambient temperature'?", a: false, hint: "Steel absorbs heat differently." },
+                { q: "46. Is it true that SWR (Short Welded Rails) shall not be laid on curves sharper than 500 meters radius in Broad Gauge?", a: true, hint: "Restriction for lighter sleepers." },
+                { q: "47. Is it safe to use rail tensors to adjust standard rail lengths when the rail temperature is 9°C.?", a: false, hint: "Target temperature is higher." },
+                { q: "48. If the rail temperature rises over 37°C after a rail has been cut for adjustment, you must stop the adjustment.", a: true, hint: "Safety limit for thermal expansion." },
+                { q: "49. When vibrating a rail to relieve stress, it is recommended to hammer the FOOT of the rail.", a: false, hint: "Hammering is on the side/web." },
+                { q: "50. The railroad track consists of two parallel rails fastened to sleepers with a specified distance between them.", a: true, hint: "Basic track definition." },
+                { q: "51. The rails act as beams to transmit the wheel load of trains to the sleepers.", a: true, hint: "Longitudinal load carry." },
+                { q: "52. Sleepers hold the rails in position but do not help with load transfer to the ballast.", a: false, hint: "Sleepers interface with ballast." },
+                { q: "53. The ballast primarily helps to fix the position of the rails but doesn't distribute the load over the formation.", a: false, hint: "Ballast distributes load." },
+                { q: "54. Rails are made from steel to withstand high stresses from trains.", a: true, hint: "Standard material." },
+                { q: "55. Heavier rails generally support greater axle loads and higher train speeds.", a: true, hint: "Higher structural stiffness." },
+                { q: "56. The sleepers only maintain the position of the rail but do not contribute to the flexibility of the track.", a: false, hint: "They provide track modulus." },
+                { q: "57. Ballast helps drain rainwater to prevent deformation of the subgrade soil due to moisture.", a: true, hint: "Drainage function." },
+                { q: "58. The formation beneath the ballast takes the total load of the track and the trains moving on it.", a: true, hint: "Final soil support." },
+                { q: "59. Railroad rails are designed to have enough height, with a thick head and foot, to withstand forces from all sides.", a: true, hint: "Designed for multi-directional stress." },
+                { q: "60. Long Welded Rails (LWR) are characterized by a central section that remains stable and unaffected by temperature changes.", a: true, hint: "The 'fixed zone'." },
+                { q: "61. Ballast less tracks are the most common type of railroad track.", a: false, hint: "Ballasted track is standard." },
+                { q: "62. Railway ballast fixes the position of sleepers to maintain the correct line and slope of the track.", a: true, hint: "Track geometry maintenance." },
+                { q: "63. The diameter of the auger should be smaller than the screw diameter.", a: true, hint: "Grip requires smaller hole." },
+                { q: "64. Creosote is used to treat concrete sleepers.", a: false, hint: "Only for wooden sleepers." },
+                { q: "65. Adzing is only required for steel sleepers.", a: false, hint: "Required for wood." },
+                { q: "66. Rails are made of high-grade carbon steel.", a: true, hint: "Standard rail steel." },
+                { q: "67. CWR expansion is limited to the breathing length.", a: true, hint: "Thermal zone movement." },
+                { q: "68. Rail tensors are welding machines.", a: false, hint: "They are tensioning tools." }
+            ]
+        };
+
+        function switchCategory(id, btn) {
+            document.querySelectorAll('.category-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id + '-section').classList.remove('hidden');
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('tab-active', 'text-white'));
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.add('text-slate-400'));
+            btn.classList.add('tab-active');
+            btn.classList.remove('text-slate-400');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleHint(btn, id) {
+            const hintBox = document.getElementById(id);
+            hintBox.classList.toggle('show');
+            btn.innerHTML = hintBox.classList.contains('show') ? 'Hide Hint' : 'Show Hint';
+        }
+
+        function updateScore(isCorrect, questionId) {
+            if (answeredQuestions.has(questionId)) return;
+            answeredQuestions.add(questionId);
+            if (isCorrect) {
+                score++;
+                document.getElementById('score-display').innerText = `Score: ${score} / 129`;
+            }
+        }
+
+        function renderMCQs() {
+            const container = document.getElementById('mcq-section');
+            container.innerHTML = quizData.mcq.map((item, i) => `
+                <div class="gradient-border p-4 sm:p-8 bg-slate-900/40">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="flex gap-3 sm:gap-4">
+                            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold text-xs sm:text-sm shrink-0">${i+1}</span>
+                            <h4 class="text-base sm:text-lg md:text-xl font-bold leading-tight">${item.q}</h4>
+                        </div>
+                    </div>
+                    <div class="grid gap-2 sm:gap-3 mb-6">
+                        ${item.options.map((opt, oi) => `
+                            <button onclick="checkMCQ(this, ${oi}, ${item.a}, ${i})" class="option-btn p-3 sm:p-4 rounded-xl flex items-center gap-3 sm:gap-4 group">
+                                <span class="w-5 h-5 sm:w-6 sm:h-6 rounded bg-slate-800 text-slate-500 flex items-center justify-center font-bold text-[10px] sm:text-xs shrink-0 group-hover:text-indigo-400">${String.fromCharCode(65+oi)}</span>
+                                <span class="text-xs sm:text-sm md:text-base font-medium">${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="toggleHint(this, 'mcq-hint-${i}')" class="text-[9px] sm:text-[10px] font-bold text-amber-500 uppercase tracking-widest border border-amber-500/30 px-2 sm:px-3 py-1 rounded-full hover:bg-amber-500/10 transition-colors">Show Hint</button>
+                    </div>
+                    <div id="mcq-hint-${i}" class="hint-box mt-4 px-3 sm:px-4 py-2 sm:py-3 bg-amber-500/5 border-l-2 border-amber-500 rounded text-[11px] sm:text-xs md:text-sm text-amber-200/70 italic">
+                        💡 Hint: ${item.hint}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTF() {
+            const container = document.getElementById('tf-section');
+            container.innerHTML = quizData.tf.map((item, i) => `
+                <div class="gradient-border p-4 sm:p-6 bg-slate-900/40 flex flex-col gap-4">
+                    <div class="flex gap-3 sm:gap-4">
+                        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold text-xs sm:text-sm shrink-0">${i+1}</span>
+                        <p class="text-sm sm:text-base md:text-lg font-bold">${item.q}</p>
+                    </div>
+                    <div class="flex gap-2 sm:gap-3">
+                        <button onclick="checkTF(this, true, ${item.a}, ${i})" class="option-btn px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl flex-1 font-bold text-center text-xs sm:text-sm">TRUE</button>
+                        <button onclick="checkTF(this, false, ${item.a}, ${i})" class="option-btn px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl flex-1 font-bold text-center text-xs sm:text-sm">FALSE</button>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <button onclick="toggleHint(this, 'tf-hint-${i}')" class="text-[8px] sm:text-[9px] font-bold text-amber-500/60 uppercase hover:text-amber-500">Hint</button>
+                        <div id="tf-hint-${i}" class="hint-box ml-2 sm:ml-4 flex-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-amber-500/5 border-l-2 border-amber-500 rounded text-[10px] sm:text-[11px] text-amber-200/60 italic">
+                            💡 ${item.hint}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.checkMCQ = (btn, selected, correct, id) => {
+            const buttons = btn.parentElement.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+            const isCorrect = selected === correct;
+            if (isCorrect) btn.classList.add('correct');
+            else {
+                btn.classList.add('wrong');
+                buttons[correct].classList.add('correct');
+            }
+            updateScore(isCorrect, `mcq-${id}`);
+        }
+
+        window.checkTF = (btn, selected, correct, id) => {
+            const buttons = btn.parentElement.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+            const isCorrect = selected === correct;
+            if (isCorrect) btn.classList.add('correct');
+            else {
+                btn.classList.add('wrong');
+                buttons.forEach(b => {
+                    const val = b.innerText.includes("TRUE");
+                    if (val === correct) b.classList.add('correct');
+                });
+            }
+            updateScore(isCorrect, `tf-${id}`);
+        }
+
+        window.onload = () => {
+            renderMCQs();
+            renderTF();
+        };
+    </script>
+</body>
+</html>
